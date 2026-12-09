@@ -14,10 +14,17 @@ export async function readFilmMetadata(directory) {
   const carousel = meta?.template === 'card-carousel' && meta.duration === 15;
   const horizon = meta?.template === 'digital-horizon' && Number.isInteger(meta.duration)
     && meta.duration >= durationRange[0] && meta.duration <= durationRange[1];
-  if ((!carousel && !horizon) || meta.width !== 1920 || meta.height !== 1080 || meta.fps !== 60) {
+  // 口播字幕片：时长跟着音频走，又是竖版，所以规格只做上下限校验，不锁 1920×1080/60。
+  const caption = meta?.template === 'caption' && Number.isFinite(meta.duration) && meta.duration >= 2 && meta.duration <= 180
+    && Number.isFinite(meta.width) && Number.isFinite(meta.height)
+    && meta.width % 2 === 0 && meta.height % 2 === 0
+    && meta.width >= 480 && meta.width <= 2160 && meta.height >= 480 && meta.height <= 2160
+    && [30, 60].includes(meta.fps);
+  if ((!carousel && !horizon && !caption) || (!caption && (meta.width !== 1920 || meta.height !== 1080 || meta.fps !== 60))) {
     throw invalid('模板或视频规格');
   }
-  if (!Array.isArray(meta.segments) || meta.segments.length !== (horizon ? 3 : 6)) throw invalid('segments');
+  const segmentCount = horizon ? 3 : 6;
+  if (!Array.isArray(meta.segments) || (caption ? meta.segments.length < 1 : meta.segments.length !== segmentCount)) throw invalid('segments');
   const ids = new Set();
   let end = 0;
   for (const segment of meta.segments) {
@@ -31,8 +38,9 @@ export async function readFilmMetadata(directory) {
   if (!Array.isArray(meta.audio)) throw invalid('audio');
   const names = new Set();
   const root = await realpath(directory);
+  const audioNames = caption ? ['music', 'sfx', 'voice'] : ['music', 'sfx'];
   for (const track of meta.audio) {
-    if (!['music', 'sfx'].includes(track?.name) || names.has(track.name) ||
+    if (!audioNames.includes(track?.name) || names.has(track.name) ||
         !['wav', 'mp3', 'm4a', 'aac', 'ogg', 'flac'].some(ext => track.path === `audio/${track.name}.${ext}`) ||
         !Number.isFinite(track.volume) || track.volume < 0 || track.volume > 1) throw invalid('audio');
     names.add(track.name);

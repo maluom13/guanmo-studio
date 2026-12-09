@@ -82,7 +82,9 @@ export async function renderFilm(directory, { output, proofOnly = false, fps, ed
     });
     const proofTimes = meta.template === 'digital-horizon'
       ? horizonProofs.map(time => time * meta.duration / horizonDuration)
-      : [0, 0.7, 2.3, 3.4, 6.1, 6.3, 6.37, 7.6, 10, 10.45, 11.6, 14.9];
+      : meta.template === 'caption'
+        ? [0.2, ...meta.segments.slice(0, 5).map(segment => Math.min(meta.duration - 0.12, Math.max(0.2, (segment.start + segment.end) / 2))), meta.duration - 0.12]
+        : [0, 0.7, 2.3, 3.4, 6.1, 6.3, 6.37, 7.6, 10, 10.45, 11.6, 14.9];
     const proofs = [];
     for (const time of frame === undefined ? proofTimes : [frame]) {
       signal?.throwIfAborted();
