@@ -1,12 +1,17 @@
 /**
- * 封面 / 首图渲染：把一张图 + 一句标题排成 3:4 的封面。
+ * 封面 / 首图渲染：一张图 + 一句标题 → 1080×1440 的四种版式。
  *
  * 跟 card-carousel 那套逐帧渲染不同，这里只截一帧（静态版式），
- * 所以不需要时间表、不需要音轨：build → 一个 HTML → Chromium 截图 → PNG。
+ * 不需要时间表、不需要音轨：拼 HTML → Chromium 截图 → PNG。
+ *
+ * 四套版式故意走四种排版逻辑，而不是同一种压图换配色：
+ *   tilt    斜卡：纸底 + 倾斜的图卡 + 标题压在卡片边缘
+ *   rail    侧栏：左侧砖红竖栏 + 右侧满幅图 + 栏内大标题
+ *   duotone 压色：整图压成砖红单色 + 描边数字 + 底部粗标题
+ *   stamp   胶带：满幅图 + 斜贴的纸条，标题写在纸上
  *
  * 用法：node scripts/poster.mjs <spec.json>
- * spec：
- *   { image, title, subtitle, kicker, width, height, outDir, layouts: ["bar","editorial","center"] }
+ * spec：{ image, title, subtitle, kicker, badge, width, height, outDir, layouts }
  * 图片路径相对 spec 所在目录。
  */
 import { existsSync } from 'node:fs';
@@ -16,86 +21,153 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { browserLaunchOptions } from './browser.mjs';
 
-const LAYOUTS = ['bar', 'editorial', 'center'];
+const LAYOUTS = ['tilt', 'rail', 'duotone', 'stamp'];
 const FONT_STACK = `"Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Source Han Sans SC", sans-serif`;
+const MONO_STACK = `"Cascadia Mono", "Consolas", "SF Mono", monospace`;
+
+const PAPER = '#f4ede2';
+const INK = '#221d1a';
+const ACCENT = '#c4553f';
 
 function escapeHtml(value) {
     return String(value || '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 }
 
-function pageHtml({ imageUrl, title, subtitle, kicker, width, height, layout }) {
-    const pad = Math.round(width * 0.075);
-    const base = {
-        bar: `
-      <div class="stage bar">
-        <img class="photo" src="${imageUrl}" />
-        <div class="scrim"></div>
-        <div class="stack bottom">
-          ${kicker ? `<div class="kicker light"><span class="dot"></span>${escapeHtml(kicker)}</div>` : ''}
-          <h1 class="title light" data-fit="1">${escapeHtml(title)}</h1>
-          ${subtitle ? `<p class="sub light">${escapeHtml(subtitle)}</p>` : ''}
-        </div>
-      </div>`,
-        editorial: `
-      <div class="stage editorial">
-        <div class="photo-wrap"><img class="photo" src="${imageUrl}" /></div>
-        <div class="paper">
-          ${kicker ? `<div class="kicker dark"><span class="dot"></span>${escapeHtml(kicker)}</div>` : ''}
-          <h1 class="title dark" data-fit="1">${escapeHtml(title)}</h1>
-          ${subtitle ? `<p class="sub dark">${escapeHtml(subtitle)}</p>` : ''}
-        </div>
-      </div>`,
-        center: `
-      <div class="stage center">
-        <img class="photo" src="${imageUrl}" />
-        <div class="veil"></div>
-        <div class="stack middle">
-          ${kicker ? `<div class="kicker light center-kicker"><span class="dot"></span>${escapeHtml(kicker)}</div>` : ''}
-          <h1 class="title light center-title" data-fit="1">${escapeHtml(title)}</h1>
-          ${subtitle ? `<p class="sub light center-sub">${escapeHtml(subtitle)}</p>` : ''}
-        </div>
-      </div>`,
-    }[layout];
+/** 纸面颗粒：一层极淡的噪点，纯 CSS 做不出这种手感。 */
+const GRAIN = `data:image/svg+xml;utf8,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3"/><feColorMatrix type="saturate" values="0"/></filter><rect width="180" height="180" filter="url(#n)" opacity="0.42"/></svg>`,
+)}`;
 
+function body({ layout, imageUrl, title, subtitle, kicker, badge, width }) {
+    if (layout === 'tilt') {
+        return `
+  <div class="stage paper">
+    <div class="rail top">
+      <span class="mono">${escapeHtml(kicker)}</span>
+      <span class="mono dim">${escapeHtml(badge)}</span>
+    </div>
+    <div class="card-tilt">
+      <img class="photo" src="${imageUrl}" />
+      <span class="card-no mono">01</span>
+    </div>
+    <div class="tilt-text">
+      <h1 class="title ink" data-fit="1">${escapeHtml(title)}</h1>
+      ${subtitle ? `<p class="sub ink-dim">${escapeHtml(subtitle)}</p>` : ''}
+    </div>
+  </div>`;
+    }
+
+    if (layout === 'rail') {
+        return `
+  <div class="stage split">
+    <div class="panel">
+      <div class="panel-top">
+        <span class="dot"></span>
+        <span class="mono side">${escapeHtml(kicker)}</span>
+      </div>
+      <div class="panel-text">
+        <h1 class="title light" data-fit="1">${escapeHtml(title)}</h1>
+        ${subtitle ? `<p class="sub light-dim">${escapeHtml(subtitle)}</p>` : ''}
+      </div>
+      <div class="panel-bottom mono">${escapeHtml(badge)}</div>
+    </div>
+    <div class="bleed"><img class="photo" src="${imageUrl}" /></div>
+  </div>`;
+    }
+
+    if (layout === 'duotone') {
+        return `
+  <div class="stage duo">
+    <img class="photo tone" src="${imageUrl}" />
+    <div class="wash"></div>
+    <div class="shade"></div>
+    <div class="big-number mono">${escapeHtml(badge.replace(/[^\d]/g, '') || '01')}</div>
+    <div class="duo-text">
+      <span class="mono accent-line">${escapeHtml(kicker)}</span>
+      <h1 class="title light" data-fit="1">${escapeHtml(title)}</h1>
+      ${subtitle ? `<p class="sub light-dim">${escapeHtml(subtitle)}</p>` : ''}
+    </div>
+  </div>`;
+    }
+
+    return `
+  <div class="stage stamp">
+    <img class="photo" src="${imageUrl}" />
+    <div class="shade"></div>
+    <div class="tape">
+      <span class="mono tape-kicker">${escapeHtml(kicker)}</span>
+      <h1 class="title ink" data-fit="1">${escapeHtml(title)}</h1>
+      ${subtitle ? `<p class="sub ink-dim">${escapeHtml(subtitle)}</p>` : ''}
+    </div>
+    <div class="seal"><span>${escapeHtml(badge)}</span></div>
+  </div>`;
+}
+
+function pageHtml(options) {
+    const { width, height } = options;
     return `<!doctype html><html><head><meta charset="utf-8" />
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: ${width}px; height: ${height}px; }
-  body { font-family: ${FONT_STACK}; -webkit-font-smoothing: antialiased; background: #14110f; }
+  body { font-family: ${FONT_STACK}; -webkit-font-smoothing: antialiased; background: ${PAPER}; }
+  .mono { font-family: ${MONO_STACK}; letter-spacing: .16em; text-transform: uppercase; }
   .stage { position: relative; width: ${width}px; height: ${height}px; overflow: hidden; }
   .photo { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .stack { position: absolute; left: ${pad}px; right: ${pad}px; display: flex; flex-direction: column; gap: ${Math.round(height * 0.016)}px; }
-  .bottom { bottom: ${pad}px; }
-  .middle { top: 50%; transform: translateY(-50%); align-items: center; text-align: center; }
-  .scrim { position: absolute; inset: 0; background: linear-gradient(to top, rgba(8,6,5,.96) 0%, rgba(8,6,5,.86) 26%, rgba(8,6,5,.52) 50%, rgba(8,6,5,.14) 68%, rgba(8,6,5,0) 82%); }
-  .veil { position: absolute; inset: 0; background: rgba(10,8,7,.46); }
-  .kicker { display: flex; align-items: center; gap: 10px; font-size: ${Math.round(width * 0.026)}px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
-  .kicker .dot { width: ${Math.round(width * 0.012)}px; height: ${Math.round(width * 0.012)}px; border-radius: 999px; background: #d1603f; }
-  .kicker.light { color: rgba(255,255,255,.82); }
-  .kicker.dark { color: rgba(43,39,36,.66); }
-  .center-kicker { justify-content: center; }
-  .title { font-weight: 800; line-height: 1.16; letter-spacing: -0.01em; }
-  .title.light { color: #fdf8f1; text-shadow: 0 6px 28px rgba(0,0,0,.35); }
-  .title.dark { color: #241f1c; }
-  .center-title { font-size: ${Math.round(width * 0.108)}px; max-width: 86%; }
-  .sub { font-weight: 400; line-height: 1.5; }
-  .sub.light { color: rgba(255,255,255,.78); font-size: ${Math.round(width * 0.032)}px; }
-  .sub.dark { color: rgba(43,39,36,.66); font-size: ${Math.round(width * 0.032)}px; }
-  .center-sub { max-width: 82%; }
-  .editorial .photo-wrap { position: absolute; inset: 0 0 ${Math.round(height * 0.38)}px 0; }
-  .editorial .paper { position: absolute; left: 0; right: 0; bottom: 0; height: ${Math.round(height * 0.38)}px; background: #f3ece1; padding: ${pad}px; display: flex; flex-direction: column; justify-content: center; gap: ${Math.round(height * 0.016)}px; }
-  .editorial .title { font-size: ${Math.round(width * 0.088)}px; }
-  .bar .title { font-size: ${Math.round(width * 0.1)}px; }
+  .title { font-weight: 900; line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
+  .light { color: #fdf8f1; } .ink { color: ${INK}; }
+  .dim { color: rgba(34,29,26,.45); } .ink-dim { color: rgba(34,29,26,.62); }
+  .light-dim { color: rgba(255,255,255,.74); }
+  .sub { font-size: 30px; line-height: 1.5; font-weight: 400; }
+
+  /* ---- 斜卡 ---- */
+  .paper { background: ${PAPER}; }
+  .paper::after { content: ""; position: absolute; inset: 0; background-image: url("${GRAIN}"); opacity: .5; mix-blend-mode: multiply; pointer-events: none; }
+  .rail.top { position: absolute; left: ${Math.round(width * 0.072)}px; right: ${Math.round(width * 0.072)}px; top: ${Math.round(height * 0.045)}px; display: flex; justify-content: space-between; font-size: 22px; }
+  .card-tilt { position: absolute; left: 50%; top: ${Math.round(height * 0.11)}px; width: ${Math.round(width * 0.72)}px; height: ${Math.round(width * 0.92)}px; transform: translateX(-50%) rotate(-3.4deg); border-radius: 20px; overflow: hidden; border: 7px solid #fff; box-shadow: 0 42px 90px rgba(45,32,24,.38), 0 6px 14px rgba(45,32,24,.16); }
+  .card-no { position: absolute; right: 18px; top: 14px; font-size: 22px; color: rgba(255,255,255,.9); text-shadow: 0 2px 10px rgba(0,0,0,.5); }
+  .tilt-text { position: absolute; left: ${Math.round(width * 0.075)}px; right: ${Math.round(width * 0.075)}px; bottom: ${Math.round(height * 0.05)}px; display: flex; flex-direction: column; gap: 14px; }
+  .tilt-text .title { font-size: ${Math.round(width * 0.105)}px; }
+
+  /* ---- 侧栏 ---- */
+  .split { display: flex; background: #201a17; }
+  .panel { position: relative; width: 40%; height: 100%; background: ${ACCENT}; padding: ${Math.round(width * 0.06)}px ${Math.round(width * 0.05)}px; display: flex; flex-direction: column; justify-content: space-between; }
+  .panel-top { display: flex; align-items: center; gap: 10px; }
+  .panel-top .dot { width: 12px; height: 12px; border-radius: 99px; background: #fff; opacity: .85; }
+  .panel .side { font-size: 20px; color: rgba(255,255,255,.82); }
+  .panel-text { display: flex; flex-direction: column; gap: 18px; }
+  .panel-text .title { font-size: ${Math.round(width * 0.086)}px; }
+  .panel-text .sub { font-size: 26px; }
+  .panel-bottom { font-size: 20px; color: rgba(255,255,255,.7); }
+  .bleed { position: relative; width: 60%; height: 100%; }
+
+  /* ---- 压色 ---- */
+  .duo { background: #1b1512; }
+  .tone { filter: grayscale(1) contrast(1.12) brightness(.92); }
+  .wash { position: absolute; inset: 0; background: ${ACCENT}; mix-blend-mode: multiply; opacity: .62; }
+  .duo .shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(20,12,9,.9) 0%, rgba(20,12,9,.45) 34%, rgba(20,12,9,0) 64%); }
+  .big-number { position: absolute; right: ${Math.round(width * 0.08)}px; top: ${Math.round(height * 0.03)}px; font-family: Impact, ${MONO_STACK}; font-size: ${Math.round(width * 0.36)}px; line-height: .88; color: transparent; -webkit-text-stroke: 2px rgba(255,255,255,.32); }
+  .duo-text { position: absolute; left: ${Math.round(width * 0.072)}px; right: ${Math.round(width * 0.072)}px; bottom: ${Math.round(height * 0.06)}px; display: flex; flex-direction: column; gap: 18px; }
+  .duo-text .title { font-size: ${Math.round(width * 0.115)}px; }
+  .accent-line { font-size: 22px; color: #ffd9cb; display: inline-block; border-left: 4px solid ${ACCENT}; padding-left: 14px; }
+
+  /* ---- 胶带 ---- */
+  .stamp { background: #14100e; }
+  .stamp .shade { position: absolute; inset: 0; background: rgba(16,11,9,.34); }
+  .tape { position: absolute; left: -4%; right: -4%; top: 13%; transform: rotate(-2.6deg); background: ${PAPER}; padding: ${Math.round(width * 0.05)}px ${Math.round(width * 0.09)}px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 26px 60px rgba(0,0,0,.42); }
+  .tape-kicker { font-size: 20px; color: ${ACCENT}; }
+  .tape .title { font-size: ${Math.round(width * 0.1)}px; }
+  .seal { position: absolute; right: ${Math.round(width * 0.08)}px; bottom: ${Math.round(height * 0.06)}px; width: ${Math.round(width * 0.13)}px; height: ${Math.round(width * 0.13)}px; border: 3px solid rgba(253,248,241,.8); border-radius: 99px; display: grid; place-items: center; transform: rotate(-8deg); }
+  .seal span { font-size: 20px; letter-spacing: .04em; color: rgba(253,248,241,.9); font-weight: 700; }
 </style></head>
-<body>${base}
+<body>
+${body(options)}
 <script>
-  // 标题按容器宽度自动缩字：不缩就会一行挤出画面
   document.querySelectorAll('[data-fit]').forEach((el) => {
     const box = el.parentElement;
     const limit = box.clientWidth;
     let size = parseFloat(getComputedStyle(el).fontSize);
     let guard = 0;
-    while (el.scrollWidth > limit + 1 && size > 28 && guard < 80) {
+    while (el.scrollWidth > limit + 1 && size > 30 && guard < 90) {
       size -= 2;
       el.style.fontSize = size + 'px';
       guard += 1;
@@ -129,7 +201,16 @@ async function main() {
         const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
         const written = [];
         for (const layout of layouts) {
-            const html = pageHtml({ imageUrl, title: spec.title || '', subtitle: spec.subtitle || '', kicker: spec.kicker || '', width, height, layout });
+            const html = pageHtml({
+                layout,
+                imageUrl,
+                title: spec.title || '',
+                subtitle: spec.subtitle || '',
+                kicker: spec.kicker || '灵境画布',
+                badge: spec.badge || '15s',
+                width,
+                height,
+            });
             await page.setContent(html, { waitUntil: 'load' });
             await page.evaluate(async () => {
                 await document.fonts.ready;
