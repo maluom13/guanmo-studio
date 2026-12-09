@@ -123,7 +123,8 @@ export function buildSceneHtml(data) {
   .cinema #fill { background: transparent; }
   .cinema .meta { font-size: 18px; letter-spacing: 0.24em; color: rgba(242,236,225,0.4); }
   .cinema .paper-grain { display: none; }
-  .cinema .vignette { display: block; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 44%, rgba(0,0,0,0) 26%, rgba(0,0,0,0.62) 100%); pointer-events: none; }
+  /* 近黑底上做渐变会出色带，干脆不加暗角，靠细边框和字重撑住画面。 */
+  .cinema .vignette { display: none; }
 </style></head>
 <body>
 <main id="stage" class="${style}">
