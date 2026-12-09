@@ -19,3 +19,6 @@ examples/canvas-*/
 examples/poster-*/
 examples/caption-*/
 examples/cardset-*/
+
+# 本机 UI 验证用的临时脚本（不随仓库分发）
+_canvas-*.mjs

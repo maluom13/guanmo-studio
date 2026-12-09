@@ -51,7 +51,7 @@ function body({ layout, imageUrl, title, subtitle, kicker, badge, width }) {
       <span class="card-no mono">01</span>
     </div>
     <div class="tilt-text">
-      <h1 class="title ink" data-fit="1">${escapeHtml(title)}</h1>
+      <h1 class="title ink" data-fit="1" data-max-lines="2">${escapeHtml(title)}</h1>
       ${subtitle ? `<p class="sub ink-dim">${escapeHtml(subtitle)}</p>` : ''}
     </div>
   </div>`;
@@ -66,7 +66,7 @@ function body({ layout, imageUrl, title, subtitle, kicker, badge, width }) {
         <span class="mono side">${escapeHtml(kicker)}</span>
       </div>
       <div class="panel-text">
-        <h1 class="title light" data-fit="1">${escapeHtml(title)}</h1>
+        <h1 class="title light" data-fit="1" data-max-lines="3">${escapeHtml(title)}</h1>
         ${subtitle ? `<p class="sub light-dim">${escapeHtml(subtitle)}</p>` : ''}
       </div>
       <div class="panel-bottom mono">${escapeHtml(badge)}</div>
@@ -84,7 +84,7 @@ function body({ layout, imageUrl, title, subtitle, kicker, badge, width }) {
     <div class="big-number mono">${escapeHtml(badge.replace(/[^\d]/g, '') || '01')}</div>
     <div class="duo-text">
       <span class="mono accent-line">${escapeHtml(kicker)}</span>
-      <h1 class="title light" data-fit="1">${escapeHtml(title)}</h1>
+      <h1 class="title light" data-fit="1" data-max-lines="2">${escapeHtml(title)}</h1>
       ${subtitle ? `<p class="sub light-dim">${escapeHtml(subtitle)}</p>` : ''}
     </div>
   </div>`;
@@ -96,7 +96,7 @@ function body({ layout, imageUrl, title, subtitle, kicker, badge, width }) {
     <div class="shade"></div>
     <div class="tape">
       <span class="mono tape-kicker">${escapeHtml(kicker)}</span>
-      <h1 class="title ink" data-fit="1">${escapeHtml(title)}</h1>
+      <h1 class="title ink" data-fit="1" data-max-lines="2">${escapeHtml(title)}</h1>
       ${subtitle ? `<p class="sub ink-dim">${escapeHtml(subtitle)}</p>` : ''}
     </div>
     <div class="seal"><span>${escapeHtml(badge)}</span></div>
@@ -123,10 +123,10 @@ function pageHtml(options) {
   .paper { background: ${PAPER}; }
   .paper::after { content: ""; position: absolute; inset: 0; background-image: url("${GRAIN}"); opacity: .5; mix-blend-mode: multiply; pointer-events: none; }
   .rail.top { position: absolute; left: ${Math.round(width * 0.072)}px; right: ${Math.round(width * 0.072)}px; top: ${Math.round(height * 0.045)}px; display: flex; justify-content: space-between; font-size: 22px; }
-  .card-tilt { position: absolute; left: 50%; top: ${Math.round(height * 0.11)}px; width: ${Math.round(width * 0.72)}px; height: ${Math.round(width * 0.92)}px; transform: translateX(-50%) rotate(-3.4deg); border-radius: 20px; overflow: hidden; border: 7px solid #fff; box-shadow: 0 42px 90px rgba(45,32,24,.38), 0 6px 14px rgba(45,32,24,.16); }
+  .card-tilt { position: absolute; left: 50%; top: ${Math.round(height * 0.085)}px; width: ${Math.round(width * 0.7)}px; height: ${Math.round(width * 0.84)}px; transform: translateX(-50%) rotate(-3.4deg); border-radius: 20px; overflow: hidden; border: 7px solid #fff; box-shadow: 0 42px 90px rgba(45,32,24,.38), 0 6px 14px rgba(45,32,24,.16); }
   .card-no { position: absolute; right: 18px; top: 14px; font-size: 22px; color: rgba(255,255,255,.9); text-shadow: 0 2px 10px rgba(0,0,0,.5); }
   .tilt-text { position: absolute; left: ${Math.round(width * 0.075)}px; right: ${Math.round(width * 0.075)}px; bottom: ${Math.round(height * 0.05)}px; display: flex; flex-direction: column; gap: 14px; }
-  .tilt-text .title { font-size: ${Math.round(width * 0.105)}px; }
+  .tilt-text .title { font-size: ${Math.round(width * 0.098)}px; }
 
   /* ---- 侧栏 ---- */
   .split { display: flex; background: #201a17; }
@@ -162,17 +162,72 @@ function pageHtml(options) {
 <body>
 ${body(options)}
 <script>
-  document.querySelectorAll('[data-fit]').forEach((el) => {
-    const box = el.parentElement;
-    const limit = box.clientWidth;
-    let size = parseFloat(getComputedStyle(el).fontSize);
-    let guard = 0;
-    while (el.scrollWidth > limit + 1 && size > 30 && guard < 90) {
-      size -= 2;
-      el.style.fontSize = size + 'px';
-      guard += 1;
-    }
-  });
+  /**
+   * 标题适配：先按可用宽度自己断行（优先在标点后断），
+   * 再从原字号往下试，直到不超过两行且每行都在框内。
+   * 只缩小不断行会把长标题压成一堆小字，只断行不缩会顶出卡片。
+   */
+  (function () {
+    const ctx = document.createElement('canvas').getContext('2d');
+    const breakable = '，。！？；：、,.!?;:';
+    const measure = (text, font) => {
+      ctx.font = font;
+      return ctx.measureText(text).width;
+    };
+    const wrap = (text, font, limit) => {
+      const lines = [];
+      let line = '';
+      for (const ch of Array.from(text)) {
+        const next = line + ch;
+        if (line && measure(next, font) > limit) {
+          let cut = -1;
+          for (let k = line.length - 1; k >= Math.max(0, line.length - 6); k -= 1) {
+            if (breakable.indexOf(line[k]) >= 0) {
+              cut = k + 1;
+              break;
+            }
+          }
+          if (cut > 0) {
+            lines.push(line.slice(0, cut));
+            line = line.slice(cut) + ch;
+          } else {
+            lines.push(line);
+            line = ch;
+          }
+        } else {
+          line = next;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    };
+
+    document.querySelectorAll('[data-fit]').forEach((el) => {
+      const limit = el.clientWidth || el.parentElement.clientWidth;
+      const maxLines = Number(el.dataset.maxLines) || 2;
+      const raw = (el.textContent || '').trim();
+      if (!raw || !limit) return;
+      const style = getComputedStyle(el);
+      const base = parseFloat(style.fontSize);
+      const stack = style.fontFamily;
+      const weight = style.fontWeight;
+      let best = { size: base, lines: [raw] };
+      for (let size = base; size >= 26; size -= 2) {
+        const font = weight + ' ' + size + 'px ' + stack;
+        const lines = raw
+          .split(/\r?\n/)
+          .flatMap((part) => wrap(part, font, limit));
+        best = { size, lines };
+        if (lines.length <= maxLines) break;
+      }
+      el.textContent = '';
+      best.lines.forEach((line, index) => {
+        if (index) el.appendChild(document.createElement('br'));
+        el.appendChild(document.createTextNode(line));
+      });
+      el.style.fontSize = best.size + 'px';
+    });
+  })();
 </script></body></html>`;
 }
 
