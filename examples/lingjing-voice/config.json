@@ -1,0 +1,238 @@
+{
+  "brand": {
+    "wordmark": "灵境画布",
+    "tagline": "本地真人音色",
+    "font": "sans",
+    "paper": "#2f2c2a",
+    "ink": "#EEE7DA",
+    "back": "#242322"
+  },
+  "theme": {
+    "accent": "#9d5f7a",
+    "stage": "warm",
+    "cardLook": "original"
+  },
+  "background": {
+    "particles": false
+  },
+  "audio": {
+    "music": {
+      "enabled": true,
+      "volume": 0.9
+    },
+    "sfx": {
+      "enabled": true,
+      "volume": 1
+    }
+  },
+  "hook": {
+    "kicker": "灵境画布 · 本地配音",
+    "title": [
+      "你的旁白",
+      "该像人声"
+    ],
+    "sub": "8 秒录音，换一把真人嗓子"
+  },
+  "count": {
+    "big": "8 秒采样 · 24k 人声",
+    "sub": "录一段自己的声音，模型学会你的声线和停顿"
+  },
+  "featured": [
+    "item-1",
+    "item-2",
+    "item-3",
+    "item-4",
+    "item-5",
+    "item-6"
+  ],
+  "hero": "item-7",
+  "cards": [
+    {
+      "id": "item-1",
+      "title": "采样",
+      "sub": "Sample",
+      "color": "#B88367",
+      "tag": "AUDIO",
+      "face": {
+        "palette": "study-brands-pura80-machined",
+        "layout": "minimal",
+        "back": "type",
+        "material": "metal",
+        "light": 40,
+        "kicker": "灵境画布",
+        "summary": "八秒就够",
+        "nameEn": ""
+      }
+    },
+    {
+      "id": "item-2",
+      "title": "克隆",
+      "sub": "Clone",
+      "color": "#92738A",
+      "tag": "CLONE",
+      "face": {
+        "palette": "study-ember-graphite",
+        "layout": "minimal",
+        "back": "type",
+        "material": "metal",
+        "light": 40,
+        "kicker": "灵境画布",
+        "summary": "声线停顿一起学",
+        "nameEn": ""
+      }
+    },
+    {
+      "id": "item-3",
+      "title": "方言",
+      "sub": "Dialect",
+      "color": "#C19869",
+      "tag": "TONE",
+      "face": {
+        "palette": "study-wine",
+        "layout": "minimal",
+        "back": "type",
+        "material": "matte",
+        "light": 40,
+        "kicker": "灵境画布",
+        "summary": "一句话切陕西话",
+        "nameEn": ""
+      }
+    },
+    {
+      "id": "item-4",
+      "title": "语气",
+      "sub": "Mood",
+      "color": "#6C7894",
+      "tag": "MOOD",
+      "face": {
+        "palette": "study-blade",
+        "layout": "minimal",
+        "back": "type",
+        "material": "metal",
+        "light": 40,
+        "kicker": "灵境画布",
+        "summary": "不是在念稿",
+        "nameEn": ""
+      }
+    },
+    {
+      "id": "item-5",
+      "title": "长文",
+      "sub": "Long",
+      "color": "#B7A386",
+      "tag": "TEXT",
+      "face": {
+        "palette": "berry",
+        "layout": "minimal",
+        "back": "type",
+        "material": "matte",
+        "light": 40,
+        "kicker": "灵境画布",
+        "summary": "三分钟不断气",
+        "nameEn": ""
+      }
+    },
+    {
+      "id": "item-6",
+      "title": "对齐",
+      "sub": "Sync",
+      "color": "#82729B",
+      "tag": "SYNC",
+      "face": {
+        "palette": "study-dune",
+        "layout": "minimal",
+        "back": "type",
+        "material": "matte",
+        "light": 40,
+        "kicker": "灵境画布",
+        "summary": "跟着画面走",
+        "nameEn": ""
+      }
+    },
+    {
+      "id": "item-7",
+      "title": "人声",
+      "sub": "Voice",
+      "color": "#748696",
+      "tag": "CORE",
+      "face": {
+        "palette": "sand",
+        "layout": "minimal",
+        "back": "type",
+        "material": "matte",
+        "light": 40,
+        "kicker": "灵境画布",
+        "summary": "片子最后一道关",
+        "nameEn": ""
+      }
+    }
+  ],
+  "kit": {
+    "head": "拆开这把嗓子",
+    "path": "local-cosy-tts",
+    "under": [
+      "本地真人音色",
+      "不联网，不上传"
+    ],
+    "tiles": {
+      "title": "出声要多久",
+      "items": [
+        {
+          "big": "8s",
+          "small": "参考",
+          "label": "参考"
+        },
+        {
+          "big": "12s",
+          "small": "首条",
+          "label": "首条"
+        },
+        {
+          "big": "24k",
+          "small": "采样",
+          "label": "采样"
+        }
+      ]
+    },
+    "rows": [
+      {
+        "title": "能做什么",
+        "kind": "chips",
+        "items": [
+          "克隆音色",
+          "切方言",
+          "调语气"
+        ]
+      },
+      {
+        "title": "怎么用",
+        "kind": "chips",
+        "items": [
+          "录 8 秒",
+          "写一句指令",
+          "点生成"
+        ]
+      },
+      {
+        "title": "产物",
+        "kind": "mono",
+        "items": [
+          "voice.wav",
+          "xiaoni.wav",
+          "tts/warm"
+        ]
+      }
+    ],
+    "typing": {
+      "title": "一句指令",
+      "sub": "填进 instructions",
+      "text": "用陕西话说这句话，慢一点，像在跟人聊天。"
+    }
+  },
+  "payoff": "像人说话",
+  "end": {
+    "title": "灵境画布",
+    "sub": "8 秒录音，换一把真人嗓子",
+    "url": "maluom13/infinite-canvas-studio"
+  }
+}

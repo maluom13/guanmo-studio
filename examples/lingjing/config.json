@@ -1,0 +1,238 @@
+{
+  "brand": {
+    "wordmark": "灵境画布",
+    "tagline": "一条提示词，到成片",
+    "font": "sans",
+    "paper": "#2f2c2a",
+    "ink": "#EEE7DA",
+    "back": "#242322"
+  },
+  "theme": {
+    "accent": "#c4553f",
+    "stage": "warm",
+    "cardLook": "original"
+  },
+  "background": {
+    "particles": false
+  },
+  "audio": {
+    "music": {
+      "enabled": true,
+      "volume": 0.9
+    },
+    "sfx": {
+      "enabled": true,
+      "volume": 1
+    }
+  },
+  "hook": {
+    "kicker": "灵境画布 · INFINITE CANVAS",
+    "title": [
+      "把想法",
+      "拍成片子"
+    ],
+    "sub": "节点式画布，本机跑完"
+  },
+  "count": {
+    "big": "6 个环节 · 1 块画布",
+    "sub": "生成、编排、配音、成片，都在同一块画布上"
+  },
+  "featured": [
+    "item-1",
+    "item-2",
+    "item-3",
+    "item-4",
+    "item-5",
+    "item-6"
+  ],
+  "hero": "item-7",
+  "cards": [
+    {
+      "id": "item-1",
+      "title": "分镜",
+      "sub": "Storyboard",
+      "color": "#B88367",
+      "tag": "TEXT",
+      "face": {
+        "palette": "study-brands-pura80-machined",
+        "layout": "minimal",
+        "back": "type",
+        "material": "metal",
+        "light": 40,
+        "kicker": "灵境画布",
+        "summary": "剧情分镜",
+        "nameEn": ""
+      }
+    },
+    {
+      "id": "item-2",
+      "title": "生图",
+      "sub": "Image",
+      "color": "#6C7894",
+      "tag": "IMAGE",
+      "face": {
+        "palette": "study-blade",
+        "layout": "minimal",
+        "back": "type",
+        "material": "metal",
+        "light": 40,
+        "kicker": "灵境画布",
+        "summary": "画面生成",
+        "nameEn": ""
+      }
+    },
+    {
+      "id": "item-3",
+      "title": "生视频",
+      "sub": "Video",
+      "color": "#B7A386",
+      "tag": "VIDEO",
+      "face": {
+        "palette": "berry",
+        "layout": "minimal",
+        "back": "type",
+        "material": "matte",
+        "light": 40,
+        "kicker": "灵境画布",
+        "summary": "镜头成片",
+        "nameEn": ""
+      }
+    },
+    {
+      "id": "item-4",
+      "title": "配音",
+      "sub": "Voice",
+      "color": "#92738A",
+      "tag": "AUDIO",
+      "face": {
+        "palette": "study-ember-graphite",
+        "layout": "minimal",
+        "back": "type",
+        "material": "metal",
+        "light": 40,
+        "kicker": "灵境画布",
+        "summary": "本地真人音色",
+        "nameEn": ""
+      }
+    },
+    {
+      "id": "item-5",
+      "title": "时间线",
+      "sub": "Timeline",
+      "color": "#82729B",
+      "tag": "EDIT",
+      "face": {
+        "palette": "study-dune",
+        "layout": "minimal",
+        "back": "type",
+        "material": "matte",
+        "light": 40,
+        "kicker": "灵境画布",
+        "summary": "拼成一支片",
+        "nameEn": ""
+      }
+    },
+    {
+      "id": "item-6",
+      "title": "发布",
+      "sub": "Publish",
+      "color": "#C19869",
+      "tag": "SHIP",
+      "face": {
+        "palette": "study-wine",
+        "layout": "minimal",
+        "back": "type",
+        "material": "matte",
+        "light": 40,
+        "kicker": "灵境画布",
+        "summary": "一键发出",
+        "nameEn": ""
+      }
+    },
+    {
+      "id": "item-7",
+      "title": "画布",
+      "sub": "Canvas",
+      "color": "#748696",
+      "tag": "CORE",
+      "face": {
+        "palette": "sand",
+        "layout": "minimal",
+        "back": "type",
+        "material": "matte",
+        "light": 40,
+        "kicker": "灵境画布",
+        "summary": "一块无限画布",
+        "nameEn": ""
+      }
+    }
+  ],
+  "kit": {
+    "head": "拆开这块画布",
+    "path": "canvas/agent",
+    "under": [
+      "节点式画布",
+      "拖拽即编排"
+    ],
+    "tiles": {
+      "title": "一块画布全包",
+      "items": [
+        {
+          "big": "3s",
+          "small": "出图",
+          "label": "出图"
+        },
+        {
+          "big": "15s",
+          "small": "出片",
+          "label": "出片"
+        },
+        {
+          "big": "24k",
+          "small": "配音",
+          "label": "配音"
+        }
+      ]
+    },
+    "rows": [
+      {
+        "title": "能力",
+        "kind": "chips",
+        "items": [
+          "文生图",
+          "图生视频",
+          "真人配音"
+        ]
+      },
+      {
+        "title": "本地优先",
+        "kind": "chips",
+        "items": [
+          "本机运行",
+          "素材不出门",
+          "离线可用"
+        ]
+      },
+      {
+        "title": "产物",
+        "kind": "mono",
+        "items": [
+          "frame.png",
+          "clip.mp4",
+          "voice.wav"
+        ]
+      }
+    ],
+    "typing": {
+      "title": "提示词",
+      "sub": "直接粘贴",
+      "text": "生成 6 个镜头：雨夜霓虹街头，35mm，浅景深，人物回头。"
+    }
+  },
+  "payoff": "让内容登场",
+  "end": {
+    "title": "灵境画布",
+    "sub": "一条提示词到成片",
+    "url": "maluom13/infinite-canvas-studio"
+  }
+}
