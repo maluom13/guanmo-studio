@@ -13,3 +13,9 @@ examples/*/reviews/
 !.env.example
 *.log
 *.tsbuildinfo
+
+# 画布一键生成的任务工程（每次渲染自动建，不入库）
+examples/canvas-*/
+examples/poster-*/
+examples/caption-*/
+examples/cardset-*/
