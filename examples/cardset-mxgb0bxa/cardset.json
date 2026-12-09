@@ -1,0 +1,32 @@
+{
+  "kicker": "灵境画布 · 本地真人音色",
+  "brand": "灵境画布",
+  "width": 1080,
+  "height": 1440,
+  "outDir": ".",
+  "end": true,
+  "cards": [
+    {
+      "title": "机器腔，可以换掉了",
+      "body": "8 秒真人录音，换一把自己的嗓子。",
+      "image": "assets/card-01.png"
+    },
+    {
+      "title": "8 秒就够，别给太长",
+      "body": "参考音越长，它连停顿一起学，语速会被拖慢一倍。",
+      "image": "assets/card-02.png"
+    },
+    {
+      "title": "跑在自己机器上",
+      "body": "3GB 权重、2.6GB 显存，素材不出门。",
+      "image": "assets/card-03.png"
+    }
+  ],
+  "total": 4,
+  "written": [
+    "card-01.png",
+    "card-02.png",
+    "card-03.png",
+    "card-04.png"
+  ]
+}
