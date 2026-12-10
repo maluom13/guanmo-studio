@@ -212,26 +212,60 @@ export async function buildCaption(specFile, options = {}) {
     if (path.resolve(audioAbs) !== source) await copyFile(source, audioAbs);
 
     const audioSeconds = audioDuration(audioAbs);
-    const sentences = splitSentences(text);
+    const presetTimings = Array.isArray(spec.timings)
+        ? spec.timings
+              .map((item) => ({ text: String(item.text || '').trim(), start: Number(item.start), end: Number(item.end) }))
+              .filter((item) => item.text && Number.isFinite(item.start) && Number.isFinite(item.end) && item.end > item.start)
+        : [];
+    const sentences = presetTimings.length ? presetTimings.map((item) => item.text) : splitSentences(text);
     if (!sentences.length) throw new Error('稿子切不出句子');
 
-    const { bounds } = buildTimeline(sentences, audioSeconds, tail);
-    const mids = readSilenceMids(audioAbs);
-    const snapped = mids.length >= sentences.length - 1 ? refineBounds(bounds, mids) : bounds;
-
-    const duration = Number((audioSeconds + tail).toFixed(3));
-    const starts = [0, ...snapped];
-    const segments = sentences.map((sentence, index) => {
-        const start = Number(starts[index].toFixed(3));
-        const end = index === sentences.length - 1 ? duration : Number(starts[index + 1].toFixed(3));
-        return {
-            id: `${String(index + 1).padStart(2, '0')}-s${String(index + 1).padStart(2, '0')}`,
-            name: Array.from(sentence).slice(0, 8).join(''),
-            start,
-            end: Math.max(end, start + 1 / 30),
-        };
-    });
-    segments[segments.length - 1].end = duration;
+    let mids = [];
+    let duration = Number((audioSeconds + tail).toFixed(3));
+    let segments;
+    let htmlSentences;
+    if (presetTimings.length) {
+        duration = Number((Math.max(audioSeconds, presetTimings[presetTimings.length - 1].end) + tail).toFixed(3));
+        htmlSentences = presetTimings.map((item, index) => ({
+            text: item.text,
+            start: Number(Math.max(0, item.start).toFixed(3)),
+            end: index === presetTimings.length - 1 ? duration : Number(Math.max(item.start + 1 / 30, item.end).toFixed(3)),
+        }));
+        // film-metadata.mjs 要求 studio.json 的 segments 首尾严丝合缝，把句间停顿的中点当分界
+        const bounds = presetTimings.slice(0, -1).map((item, index) => {
+            const next = presetTimings[index + 1];
+            return Number(((item.end + Math.max(item.end, next.start)) / 2).toFixed(3));
+        });
+        const starts = [0, ...bounds];
+        segments = presetTimings.map((item, index) => {
+            const start = Number(starts[index].toFixed(3));
+            const end = index === presetTimings.length - 1 ? duration : Number(Math.max(start + 1 / 30, starts[index + 1]).toFixed(3));
+            return {
+                id: `${String(index + 1).padStart(2, '0')}-s${String(index + 1).padStart(2, '0')}`,
+                name: Array.from(item.text).slice(0, 8).join(''),
+                start,
+                end,
+            };
+        });
+        segments[segments.length - 1].end = duration;
+    } else {
+        const { bounds } = buildTimeline(sentences, audioSeconds, tail);
+        mids = readSilenceMids(audioAbs);
+        const snapped = mids.length >= sentences.length - 1 ? refineBounds(bounds, mids) : bounds;
+        const starts = [0, ...snapped];
+        segments = sentences.map((sentence, index) => {
+            const start = Number(starts[index].toFixed(3));
+            const end = index === sentences.length - 1 ? duration : Number(starts[index + 1].toFixed(3));
+            return {
+                id: `${String(index + 1).padStart(2, '0')}-s${String(index + 1).padStart(2, '0')}`,
+                name: Array.from(sentence).slice(0, 8).join(''),
+                start,
+                end: Math.max(end, start + 1 / 30),
+            };
+        });
+        segments[segments.length - 1].end = duration;
+        htmlSentences = segments.map((segment, index) => ({ text: sentences[index], start: segment.start, end: segment.end }));
+    }
 
     const peaks = readPeaks(audioAbs);
 
@@ -249,7 +283,7 @@ export async function buildCaption(specFile, options = {}) {
     }
 
     const html = buildSceneHtml({
-        sentences: segments.map((segment, index) => ({ text: sentences[index], start: segment.start, end: segment.end })),
+        sentences: htmlSentences,
         peaks,
         duration,
         style,
@@ -280,7 +314,7 @@ export async function buildCaption(specFile, options = {}) {
     );
 
     const output = path.resolve(options.out || path.join(repository, 'renders', `${path.basename(root)}.mp4`));
-    console.log(`稿子 ${chars(text)} 字 / ${sentences.length} 句；音频 ${audioSeconds.toFixed(2)} 秒；停顿 ${mids.length} 处`);
+    console.log(`稿子 ${chars(text)} 字 / ${sentences.length} 句；音频 ${audioSeconds.toFixed(2)} 秒；${presetTimings.length ? '复用配音时间轴' : `停顿 ${mids.length} 处`}`);
     await renderFilm(root, { output, fps, draft: Boolean(options.draft), proofOnly: Boolean(options.proof), frame: options.frame });
     return output;
 }
